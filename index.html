@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Behaviorist AI Kahoot! Style Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10 and IE 11 */
+            user-select: none; /* Standard syntax */
+        }
+        .kahoot-bg {
+            background-color: #46178F;
+            background-image:
+                radial-gradient(at 20% 25%, hsla(212,80%,45%,1) 0px, transparent 50%),
+                radial-gradient(at 78% 18%, hsla(287,83%,40%,1) 0px, transparent 50%),
+                radial-gradient(at 49% 82%, hsla(190,70%,45%,1) 0px, transparent 50%),
+                radial-gradient(at 82% 82%, hsla(340,80%,55%,1) 0px, transparent 50%);
+        }
+        .answer-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .answer-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+        .correct {
+            animation: pulse-correct 1s ease-in-out;
+        }
+        .incorrect {
+            animation: shake-incorrect 0.5s ease-in-out;
+            opacity: 0.5;
+        }
+        @keyframes pulse-correct {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake-incorrect {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .timer-bar-inner {
+            transition: width 1s linear;
+        }
+    </style>
+</head>
+<body class="kahoot-bg text-white min-h-screen flex items-center justify-center p-4">
+
+    <audio id="correct-sound" src="correct.mp3"></audio>
+    <audio id="wrong-sound" src="wrong.mp3"></audio>
+
+    <div id="quiz-container" class="w-full max-w-4xl mx-auto">
+
+        <div id="start-screen" class="text-center">
+            <h1 class="text-5xl md:text-7xl font-black mb-4 drop-shadow-lg">Behaviorist AI Quiz!</h1>
+            <p class="text-xl md:text-2xl mb-8 text-gray-200">Test your knowledge of this AI paradigm.</p>
+            <button id="start-btn" class="bg-green-500 hover:bg-green-600 text-white text-2xl font-bold py-4 px-12 rounded-lg shadow-2xl transition-transform transform hover:scale-105">
+                Start Quiz
+            </button>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <div id="question-counter" class="text-lg font-bold">Question 1/25</div>
+                <div id="score" class="text-lg font-bold">Score: 0</div>
+            </div>
+
+            <div class="w-full bg-gray-700 rounded-full h-4 mb-6">
+                <div id="timer-bar" class="bg-white h-4 rounded-full timer-bar-inner" style="width: 100%;"></div>
+            </div>
+
+            <div class="bg-white text-gray-800 p-8 rounded-lg shadow-xl mb-6 min-h-[150px] flex items-center justify-center">
+                <h2 id="question-text" class="text-2xl md:text-4xl font-bold text-center">Question text goes here...</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button data-answer-id="0" class="answer-btn bg-red-600 p-6 rounded-lg shadow-lg flex items-center text-lg md:text-xl font-bold">
+                    <div class="w-10 h-10 flex-shrink-0 mr-4 bg-white/20 flex items-center justify-center rounded-md">▲</div>
+                    <span class="answer-text-0">Answer 1</span>
+                </button>
+                <button data-answer-id="1" class="answer-btn bg-blue-600 p-6 rounded-lg shadow-lg flex items-center text-lg md:text-xl font-bold">
+                    <div class="w-10 h-10 flex-shrink-0 mr-4 bg-white/20 flex items-center justify-center rounded-md">◆</div>
+                    <span class="answer-text-1">Answer 2</span>
+                </button>
+                <button data-answer-id="2" class="answer-btn bg-yellow-500 p-6 rounded-lg shadow-lg flex items-center text-lg md:text-xl font-bold">
+                    <div class="w-10 h-10 flex-shrink-0 mr-4 bg-white/20 flex items-center justify-center rounded-md">●</div>
+                    <span class="answer-text-2">Answer 3</span>
+                </button>
+                <button data-answer-id="3" class="answer-btn bg-green-600 p-6 rounded-lg shadow-lg flex items-center text-lg md:text-xl font-bold">
+                    <div class="w-10 h-10 flex-shrink-0 mr-4 bg-white/20 flex items-center justify-center rounded-md">■</div>
+                    <span class="answer-text-3">Answer 4</span>
+                </button>
+            </div>
+            
+            <div class="text-center mt-6">
+                <button id="next-btn" class="hidden bg-gray-800 hover:bg-gray-900 text-white text-xl font-bold py-3 px-10 rounded-lg shadow-xl">Next</button>
+            </div>
+        </div>
+
+        <div id="results-screen" class="hidden text-center">
+            <h1 class="text-6xl font-black mb-4">Quiz Complete!</h1>
+            <div class="bg-white text-gray-800 rounded-lg shadow-2xl p-8 inline-block">
+                <p class="text-3xl font-bold">Your Final Score:</p>
+                <p id="final-score" class="text-8xl font-black my-4 text-green-500">0</p>
+                <p id="score-percentage" class="text-2xl text-gray-600">You got 0/25 correct!</p>
+            </div>
+            <button id="play-again-btn" class="mt-8 bg-green-500 hover:bg-green-600 text-white text-2xl font-bold py-4 px-12 rounded-lg shadow-2xl transition-transform transform hover:scale-105">
+                Play Again
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Audio setup (requires correct.mp3 and wrong.mp3 in the same folder)
+        let audioContext;
+        let correctBuffer, wrongBuffer;
+        const correctAudio = document.getElementById('correct-sound');
+        const wrongAudio = document.getElementById('wrong-sound');
+
+        async function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+            }
+            try {
+                const correctResponse = await fetch('correct.mp3');
+                if (!correctResponse.ok) throw new Error('Failed to load correct.mp3');
+                const correctArrayBuffer = await correctResponse.arrayBuffer();
+                correctBuffer = await audioContext.decodeAudioData(correctArrayBuffer);
+
+                const wrongResponse = await fetch('wrong.mp3');
+                if (!wrongResponse.ok) throw new Error('Failed to load wrong.mp3');
+                const wrongArrayBuffer = await wrongResponse.arrayBuffer();
+                wrongBuffer = await audioContext.decodeAudioData(wrongArrayBuffer);
+            } catch (error) {
+                console.error('Error loading audio files:', error, 'Using fallback audio elements.');
+                correctAudio.load();
+                wrongAudio.load();
+            }
+        }
+
+        function playSound(buffer, fallbackAudio) {
+            if (buffer && audioContext && audioContext.state === 'running') {
+                try {
+                    const source = audioContext.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(audioContext.destination);
+                    source.start(0);
+                    return;
+                } catch (e) {
+                    console.error('Web Audio API playback failed:', e);
+                }
+            }
+            if (fallbackAudio) {
+                fallbackAudio.currentTime = 0;
+                fallbackAudio.play().catch(e => console.error('Fallback audio playback failed:', e));
+            }
+        }
+
+        const quizData = [
+            { question: "Behaviorist AI mainly focuses on", answers: ["Understanding human emotions", "Observing and imitating behaviors", "Building symbolic reasoning systems", "Creating genetic algorithms"], correct: 1 },
+            { question: "The key principle behind Behaviorist AI is", answers: ["Internal representation of knowledge", "Learning through reinforcement", "Random trial and error", "Supervised labeling of data"], correct: 1 },
+            { question: "Which concept is most related to Behaviorist AI?", answers: ["Cognitive modeling", "Reinforcement learning", "Symbolic logic", "Genetic programming"], correct: 1 },
+            { question: "Behaviorist AI is inspired by which psychological theory?", answers: ["Structuralism", "Behaviorism", "Humanism", "Constructivism"], correct: 1 },
+            { question: "In Behaviorist AI, learning is based on", answers: ["Observation of rewards and punishments", "Predefined symbolic rules", "Statistical pattern matching", "Emotional feedback"], correct: 0 },
+            { question: "Who is a major figure in traditional behaviorism?", answers: ["Noam Chomsky", "B.F. Skinner", "Alan Turing", "Jean Piaget"], correct: 1 },
+            { question: "Behaviorist AI typically uses", answers: ["Neural networks with backpropagation", "Rule-based inference engines", "Trial-and-error learning", "Expert systems"], correct: 2 },
+            { question: "In reinforcement learning, the AI agent", answers: ["Chooses actions to maximize rewards", "Memorizes input-output pairs", "Generates rules from data", "Avoids exploration"], correct: 0 },
+            { question: "A “reward function” in Behaviorist AI represents", answers: ["User preferences", "Feedback signal for performance", "Probability distribution", "Network topology"], correct: 1 },
+            { question: "Behaviorist AI is often applied in", answers: ["Robotics and game playing", "Natural language translation", "Vision recognition", "Quantum computing"], correct: 0 },
+            { question: "Reinforcement learning is a form of", answers: ["Supervised learning", "Unsupervised learning", "Trial-based learning", "Symbolic reasoning"], correct: 2 },
+            { question: "The term “stimulus-response” best fits", answers: ["Connectionist AI", "Behaviorist AI", "Cognitive AI", "Neural-symbolic systems"], correct: 1 },
+            { question: "Behaviorist AI assumes learning occurs through", answers: ["Thinking and planning", "Reaction to environment", "Logical deduction", "Structured memory"], correct: 1 },
+            { question: "Which of the following algorithms fits the Behaviorist AI model?", answers: ["Q-learning", "Decision tree", "Naive Bayes", "Support vector machine"], correct: 0 },
+            { question: "Behaviorist AI does NOT deal with", answers: ["Hidden mental states", "Observable actions", "Environmental feedback", "Trial outcomes"], correct: 0 },
+            { question: "The goal of a reinforcement learning agent is to", answers: ["Minimize exploration", "Maximize total reward", "Match patterns in data", "Infer logical rules"], correct: 1 },
+            { question: "In a behaviorist approach, “punishment” is used to", answers: ["Encourage repetition", "Reduce undesired behavior", "Store new data", "Reward the model"], correct: 1 },
+            { question: "The feedback loop in Behaviorist AI consists of", answers: ["Input → Output → Storage", "State → Action → Reward → Next state", "Question → Answer → Reasoning", "Input → Hidden → Output layers"], correct: 1 },
+            { question: "Which is NOT an example of Behaviorist AI?", answers: ["Q-learning agent", "Pavlovian conditioning model", "Logical theorem prover", "Robot trained by feedback"], correct: 2 },
+            { question: "The environment in Behaviorist AI", answers: ["Provides rewards and punishments", "Stores symbolic rules", "Translates text", "Provides labeled datasets"], correct: 0 },
+            { question: "Behaviorist AI emphasizes", answers: ["Observing external behavior", "Modeling human consciousness", "Abstract knowledge structures", "Probabilistic inference"], correct: 0 },
+            { question: "Which reinforcement learning term refers to an AI’s perception of its surroundings?", answers: ["Reward", "State", "Policy", "Agent"], correct: 1 },
+            { question: "The “policy” in Behaviorist AI represents", answers: ["The rulebook for actions", "The dataset", "The emotional model", "The hardware setup"], correct: 0 },
+            { question: "Behaviorist AI is less concerned with", answers: ["Internal thought processes", "Stimulus-response mapping", "Reinforcement mechanisms", "Observable outcomes"], correct: 0 },
+            { question: "The success of a behaviorist agent is measured by", answers: ["Internal reasoning accuracy", "Accumulated rewards over time", "The number of decisions made", "Size of the dataset"], correct: 1 }
+        ];
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+
+        const questionCounterEl = document.getElementById('question-counter');
+        const scoreEl = document.getElementById('score');
+        const timerBar = document.getElementById('timer-bar');
+        const questionTextEl = document.getElementById('question-text');
+        const answerButtons = document.querySelectorAll('.answer-btn');
+
+        const finalScoreEl = document.getElementById('final-score');
+        const scorePercentageEl = document.getElementById('score-percentage');
+
+        // Quiz State
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswersCount = 0;
+        let timer;
+        let timeLeft = 20; // 20 seconds per question
+        const totalQuestions = quizData.length;
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentQuestionIndex = 0;
+            score = 0;
+            correctAnswersCount = 0;
+            scoreEl.textContent = `Score: 0`;
+            initAudio().then(() => {
+                showQuestion();
+            });
+        }
+
+        function showQuestion() {
+            resetState();
+            
+            const questionData = quizData[currentQuestionIndex];
+            
+            questionCounterEl.textContent = `Question ${currentQuestionIndex + 1}/${totalQuestions}`;
+            questionTextEl.textContent = questionData.question;
+
+            // Shuffle answers
+            const shuffledAnswers = questionData.answers.map((answer, index) => ({ text: answer, originalIndex: index }));
+            shuffledAnswers.sort(() => Math.random() - 0.5);
+            
+            const correctOriginalIndex = questionData.correct;
+            const correctNewIndex = shuffledAnswers.findIndex(item => item.originalIndex === correctOriginalIndex);
+
+            answerButtons.forEach((button, index) => {
+                button.querySelector(`.answer-text-${index}`).textContent = shuffledAnswers[index].text;
+                button.dataset.correct = (index === correctNewIndex);
+            });
+            
+            startTimer();
+        }
+        
+        function resetState() {
+            nextBtn.classList.add('hidden');
+            answerButtons.forEach(button => {
+                button.disabled = false;
+                button.classList.remove('correct', 'incorrect');
+                button.style.opacity = 1;
+                button.style.border = 'none';
+                delete button.dataset.correct;
+            });
+            timeLeft = 20;
+            timerBar.style.width = '100%';
+            timerBar.style.transition = 'none'; // reset transition for immediate effect
+            setTimeout(() => {
+                timerBar.style.transition = 'width 1s linear'; // re-apply transition
+            }, 50);
+        }
+
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                timerBar.style.width = `${(timeLeft / 20) * 100}%`;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    selectAnswer(null); // Timeout
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selectedButton) {
+            clearInterval(timer);
+            const isCorrect = selectedButton ? selectedButton.dataset.correct === 'true' : false;
+
+            answerButtons.forEach(button => {
+                button.disabled = true;
+                if (button.dataset.correct === 'true') {
+                    button.classList.add('correct');
+                    button.style.border = '4px solid white';
+                } else if (button === selectedButton) {
+                    button.classList.add('incorrect');
+                } else {
+                    button.style.opacity = 0.5;
+                }
+            });
+            
+            if (isCorrect) {
+                correctAnswersCount++;
+                score += 100 + (timeLeft * 5);
+                scoreEl.textContent = `Score: ${score}`;
+                setTimeout(() => playSound(correctBuffer, correctAudio), 100);
+            } else {
+                setTimeout(() => playSound(wrongBuffer, wrongAudio), 100);
+            }
+
+            if (currentQuestionIndex < quizData.length - 1) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                setTimeout(showResults, 1500);
+            }
+        }
+        
+        function showNextQuestion() {
+            currentQuestionIndex++;
+            showQuestion();
+        }
+        
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+            scorePercentageEl.textContent = `You got ${correctAnswersCount}/${totalQuestions} correct!`;
+        }
+
+        // Event Listeners
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', showNextQuestion);
+        playAgainBtn.addEventListener('click', startQuiz);
+        answerButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                selectAnswer(button);
+            });
+        });
+
+    </script>
+</body>
+</html>
